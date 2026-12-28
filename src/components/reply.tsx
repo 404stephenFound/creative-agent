@@ -1,22 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Turn } from "@/lib/saved-thread";
+import type { SavedAnswer, Turn } from "@/lib/saved-thread";
 import type { TurnBlock } from "@/lib/turn";
+import { Request } from "./request";
 
-/** The agent's side of one turn: its text, tasks, media and problems. */
+/** The agent's side of one turn: its text, tasks, media and questions. */
 export function Reply({
   turn,
+  busy,
   stopping,
+  onAnswer,
   onReconnect,
 }: {
   turn: Turn;
+  busy: boolean;
   stopping: boolean;
+  onAnswer: (requestId: string, answer: SavedAnswer) => void;
   onReconnect?: () => void;
 }) {
   const { view, error } = turn;
   const working = !error && (!view || view.state === "working");
-  const problem = error ?? view?.error;
+  const waiting = view?.state === "needs_input";
+  const resend = waiting ? view.resend : undefined;
+  const unsent = resend && turn.answers?.[resend.requestId];
+  const problem = error ?? view?.error ?? resend?.message;
   const activity = stopping
     ? "Stopping"
     : (view?.activity ?? "Sending your request");
@@ -28,32 +36,51 @@ export function Reply({
 
   return (
     <div className="flex flex-col gap-5">
-      {blocks?.map((block) => (
-        <Block key={block.id} block={block} />
-      ))}
+      {blocks?.map((block) =>
+        block.type === "request" ? (
+          <Request
+            key={block.id}
+            block={block}
+            saved={turn.answers?.[block.id]}
+            // An answer fal already saved is sent again, not written again.
+            open={waiting && !unsent}
+            disabled={busy}
+            onAnswer={(answer) => onAnswer(block.id, answer)}
+          />
+        ) : (
+          <Block key={block.id} block={block} />
+        ),
+      )}
 
       <div className={working ? "flex items-center gap-2.5" : "sr-only"}>
         {working && (
           <span className="size-2.5 shrink-0 bg-cobalt motion-safe:animate-pulse" />
         )}
         <p role="status" className="text-ink-soft">
-          {working ? activity : !problem && "Reply finished"}
+          {working
+            ? activity
+            : !problem &&
+              (waiting ? "Waiting for your answer" : "Reply finished")}
         </p>
         {working && <Elapsed since={turn.startedAt} />}
       </div>
 
-      {view?.state === "needs_input" && (
-        <p className="text-ink-soft">
-          Answering here isn&rsquo;t available yet. Send a new request that
-          includes these details.
-        </p>
-      )}
       {view?.state === "cancelled" && (
         <p className="text-ink-soft">
           Stopped. fal may still charge for work it had already started.
         </p>
       )}
       {problem && <Problem text={problem} />}
+      {resend && unsent && !error && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onAnswer(resend.requestId, unsent)}
+          className="h-11 self-start rounded-lg border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-white"
+        >
+          Send answer again
+        </button>
+      )}
       {error && onReconnect && (
         <button
           type="button"
@@ -117,7 +144,11 @@ function Task({ block }: { block: Extract<TurnBlock, { type: "task" }> }) {
   );
 }
 
-function Block({ block }: { block: TurnBlock }) {
+function Block({
+  block,
+}: {
+  block: Exclude<TurnBlock, { type: "request" }>;
+}) {
   switch (block.type) {
     case "text":
       return (
@@ -129,19 +160,6 @@ function Block({ block }: { block: TurnBlock }) {
       return <Media block={block} />;
     case "task":
       return <Task block={block} />;
-    case "question":
-      return (
-        <div>
-          <p className="font-semibold">{block.text}</p>
-          {block.options.length > 0 && (
-            <ul className="mt-2 list-disc pl-5">
-              {block.options.map((option) => (
-                <li key={option}>{option}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      );
     case "problem":
       return <Problem text={block.text} />;
   }

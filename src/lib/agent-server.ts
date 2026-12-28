@@ -66,20 +66,25 @@ export function missingKeyResponse() {
   );
 }
 
-function describeError(error: unknown): string {
+export function describeError(error: unknown): string {
   if (error instanceof AgentRequestError) {
-    if (error.status === 401 || error.status === 403) {
-      return "fal rejected the key. Check that FAL_KEY is correct and was created with the AGENT preset.";
+    if (error.status === 401) {
+      return "fal rejected the key. Check that FAL_KEY in .env.local is correct.";
+    }
+    // This covers several problems, such as a locked account or a key without
+    // agent permission, so pass on fal's own reason.
+    if (error.status === 403) {
+      return `fal refused this request: ${error.message}. Check your account and key on fal.ai.`;
     }
     if (error.status === 429) {
       return "fal is receiving too many requests. Wait a minute, then send it again.";
     }
+    // Other 4xx messages explain what to change, so pass them on.
+    if (error.status && error.status < 500) return error.message;
     // fal had already accepted the task, so sending it again could cost twice.
     if (error.responseId) {
       return "The connection to fal dropped. Your request may still be running, and sending it again could charge you twice.";
     }
-    // Other 4xx messages explain what to change, so pass them on.
-    if (error.status && error.status < 500) return error.message;
   }
   return "fal could not be reached. Check your connection, then send it again.";
 }

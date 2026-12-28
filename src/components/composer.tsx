@@ -4,12 +4,15 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 export function Composer({
   busy,
+  waiting,
   placeholder,
   notice,
   onSend,
   onStop,
 }: {
   busy: boolean;
+  /** The agent has asked something, so the next message would be ignored. */
+  waiting: boolean;
   placeholder: string;
   notice?: string;
   onSend: (prompt: string) => void;
@@ -17,7 +20,7 @@ export function Composer({
   onStop?: () => void;
 }) {
   const [text, setText] = useState("");
-  const canSend = !busy && text.trim() !== "";
+  const canSend = !busy && !waiting && text.trim() !== "";
 
   function submit() {
     if (!canSend) return;
@@ -62,7 +65,7 @@ export function Composer({
           placeholder={placeholder}
           className="field-sizing-content max-h-48 min-h-11 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-base leading-6 outline-none placeholder:text-ink-soft"
         />
-        {busy ? (
+        {busy || waiting ? (
           <button
             type="button"
             onClick={onStop}

@@ -1,4 +1,4 @@
-import type { ChatEvent, TurnView } from "./turn";
+import type { Answer, ChatEvent, TurnView } from "./turn";
 
 type OnUpdate = (view: TurnView) => void;
 
@@ -78,6 +78,40 @@ export async function watchReply(
     if (failures > MAX_RECONNECTS) throw problem;
     await new Promise((resolve) => setTimeout(resolve, 1000 * failures));
   }
+}
+
+/**
+ * Answers a question or approval, then follows the reply as it continues.
+ * Sending the same answer twice is safe: the server gives both the same key.
+ */
+export async function sendAnswer(
+  responseId: string,
+  requestId: string,
+  answer: Answer,
+  onUpdate: OnUpdate,
+) {
+  let response: Response;
+  let event: ChatEvent;
+  try {
+    response = await fetch(
+      `/api/chat/${encodeURIComponent(responseId)}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId, answer }),
+      },
+    );
+    event = await response.json();
+  } catch {
+    throw new Error("Your answer may not have been sent. Send it again.");
+  }
+
+  // The question changed or closed, so load what fal has now.
+  if (response.status === 409) return watchReply(responseId, onUpdate);
+  if (event.type === "error") throw new ServerError(event.message);
+
+  onUpdate(event.turn);
+  if (event.turn.state === "working") await watchReply(responseId, onUpdate);
 }
 
 /** Asks the server to stop a reply. watchReply reports when it has stopped. */

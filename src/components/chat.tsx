@@ -1,11 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sendRequest, stopReply, watchReply } from "@/lib/chat-client";
+import {
+  sendAnswer,
+  sendRequest,
+  stopReply,
+  watchReply,
+} from "@/lib/chat-client";
 import {
   clearThread,
   loadThread,
   saveThread,
+  type SavedAnswer,
   type Turn,
 } from "@/lib/saved-thread";
 import type { TurnView } from "@/lib/turn";
@@ -74,7 +80,8 @@ export function Chat() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the server can't read this tab's storage, so it has to load after the first render
     setTurns(saved);
-    if (last.view?.state === "working") reconnect(last, controller.signal);
+    // A question may have been answered or expired since, so check it too.
+    if (isOpen(last)) reconnect(last, controller.signal);
     return () => controller.abort();
   }, [reconnect]);
 
@@ -104,10 +111,8 @@ export function Chat() {
 
   function handleSend(prompt: string) {
     const id = crypto.randomUUID();
-    const previous = turns.findLast((turn) => turn.view)?.view;
-    // A conversation that is waiting for an answer can't take a new request.
-    const conversationId =
-      previous?.state === "needs_input" ? undefined : previous?.conversationId;
+    const conversationId = turns.findLast((turn) => turn.view)?.view
+      ?.conversationId;
 
     followRef.current = true;
     setTurns((all) => [...all, { id, prompt, startedAt: Date.now() }]);
@@ -116,18 +121,38 @@ export function Chat() {
     );
   }
 
-  // Until fal accepts the request there is no ID, so nothing to stop yet.
+  function handleAnswer(turn: Turn, requestId: string, saved: SavedAnswer) {
+    const responseId = turn.view?.responseId;
+    if (!responseId || busy) return;
+
+    followRef.current = true;
+    updateTurn(turn.id, {
+      error: undefined,
+      answers: { ...turn.answers, [requestId]: saved },
+    });
+    follow(turn.id, () =>
+      sendAnswer(responseId, requestId, saved.answer, (view) =>
+        updateTurn(turn.id, { view }),
+      ),
+    );
+  }
+
   const current = turns.at(-1);
-  const stoppableId = busy ? current?.view?.responseId : undefined;
+  const waiting = current?.view?.state === "needs_input";
+  // Until fal accepts the request there is no ID, so nothing to stop yet.
+  const stoppableId = busy || waiting ? current?.view?.responseId : undefined;
 
   async function handleStop() {
-    if (!stoppableId) return;
+    if (!stoppableId || !current) return;
     setStop("stopping");
     try {
       await stopReply(stoppableId);
     } catch {
       setStop("failed");
+      return;
     }
+    // Nothing follows a reply while it waits for an answer, so start again.
+    if (!busy) reconnect(current);
   }
 
   function handleNewChat() {
@@ -173,9 +198,13 @@ export function Chat() {
             </h2>
             <Reply
               turn={turn}
+              busy={busy}
               stopping={turn === current && stop === "stopping"}
+              onAnswer={(requestId, saved) =>
+                handleAnswer(turn, requestId, saved)
+              }
               onReconnect={
-                turn === current && turn.view?.state === "working"
+                turn === current && isOpen(turn)
                   ? () => reconnect(turn)
                   : undefined
               }
@@ -185,13 +214,16 @@ export function Chat() {
       </main>
       <Composer
         busy={busy}
+        waiting={waiting}
         placeholder={
           empty
             ? "A ceramic mug on wet slate, early light"
-            : "Ask for a change, or something new"
+            : waiting && !busy
+              ? "Answer above to continue"
+              : "Ask for a change, or something new"
         }
         notice={
-          busy && stop === "failed"
+          (busy || waiting) && stop === "failed"
             ? "This couldn't be stopped. Try again."
             : undefined
         }
@@ -200,4 +232,9 @@ export function Chat() {
       />
     </div>
   );
+}
+
+/** True while fal is still working on this turn or waiting for an answer. */
+function isOpen(turn: Turn) {
+  return turn.view?.state === "working" || turn.view?.state === "needs_input";
 }

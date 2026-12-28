@@ -1,4 +1,4 @@
-import type { TurnView } from "./turn";
+import type { Answer, TurnView } from "./turn";
 
 /** One request from the user and the agent's reply to it. */
 export type Turn = {
@@ -7,6 +7,14 @@ export type Turn = {
   startedAt: number;
   view?: TurnView;
   error?: string;
+  /** What the user answered, by request ID. */
+  answers?: Record<string, SavedAnswer>;
+};
+
+export type SavedAnswer = {
+  answer: Answer;
+  /** The answer in words, one line per question, to show in the thread. */
+  summary: string[];
 };
 
 const KEY = "creative-agent:thread";

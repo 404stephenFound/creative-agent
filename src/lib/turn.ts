@@ -1,4 +1,9 @@
-import type { AgentArtifact, AgentResponseView } from "@fal-ai/client";
+import type {
+  AgentAnswer,
+  AgentArtifact,
+  AgentInputRequest,
+  AgentResponseView,
+} from "@fal-ai/client";
 
 /**
  * What the browser needs to draw one agent reply. The server converts fal's
@@ -13,6 +18,8 @@ export type TurnView = {
   activity?: string;
   blocks: TurnBlock[];
   error?: string;
+  /** fal saved an answer but could not continue, so it must be sent again. */
+  resend?: { requestId: string; message: string };
 };
 
 export type TurnBlock =
@@ -27,8 +34,30 @@ export type TurnBlock =
       /** From 0 to 1. Missing when fal does not report a total. */
       progress?: number;
     }
-  | { type: "question"; id: string; text: string; options: string[] }
+  | RequestBlock
   | { type: "problem"; id: string; text: string };
+
+/** Something the agent needs from the user before it can continue. */
+export type RequestBlock = {
+  type: "request";
+  id: string;
+  prompt: string;
+  status: AgentInputRequest["status"];
+  /** Empty for an approval, which only needs a yes or no. */
+  questions: Question[];
+  /** The decisions fal accepts. Empty for questions. */
+  decisions: Array<"approve" | "reject">;
+};
+
+export type Question = {
+  id: string;
+  text: string;
+  multiple: boolean;
+  allowText: boolean;
+  options: Array<{ id: string; label: string; description?: string }>;
+};
+
+export type Answer = AgentAnswer;
 
 export type MediaKind = "image" | "video" | "audio" | "file";
 
@@ -49,15 +78,24 @@ export function toTurnView(response: AgentResponseView): TurnView {
       state === "failed"
         ? (response.error?.message ?? "The agent stopped before finishing.")
         : undefined,
+    resend: response.fal.pending_submission && {
+      requestId: response.fal.pending_submission.input_request_id,
+      message: response.fal.pending_submission.error.message,
+    },
   };
 }
 
 function getState(response: AgentResponseView): TurnView["state"] {
-  if (response.fal.phase === "waiting_for_input") return "needs_input";
   if (response.status === "completed") return "done";
   if (response.status === "cancelled") return "cancelled";
   if (response.status === "failed" || response.status === "incomplete") {
     return "failed";
+  }
+  if (
+    response.fal.phase === "waiting_for_input" ||
+    response.fal.pending_submission
+  ) {
+    return "needs_input";
   }
   return "working";
 }
@@ -92,24 +130,23 @@ function getBlocks(response: AgentResponseView): TurnBlock[] {
         break;
       }
       case "fal.input_request": {
-        if (item.status !== "pending") break;
-        if (item.kind === "approval") {
-          blocks.push({
-            type: "question",
-            id: item.id,
-            text: item.prompt,
-            options: [],
-          });
-          break;
-        }
-        for (const question of item.questions) {
-          blocks.push({
-            type: "question",
-            id: `${item.id}:${question.id}`,
-            text: question.text,
-            options: question.options.map((option) => option.label),
-          });
-        }
+        blocks.push({
+          type: "request",
+          id: item.id,
+          prompt: item.prompt,
+          status: item.status,
+          questions:
+            item.kind === "clarification"
+              ? item.questions.map((question) => ({
+                  id: question.id,
+                  text: question.text,
+                  multiple: question.multiple,
+                  allowText: question.allow_text,
+                  options: question.options,
+                }))
+              : [],
+          decisions: item.kind === "approval" ? item.accepted_answers : [],
+        });
         break;
       }
       case "fal.operation": {
