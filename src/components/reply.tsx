@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SavedAnswer, Turn } from "@/lib/saved-thread";
-import type { TurnBlock } from "@/lib/turn";
+import type { SavedAnswer, Turn, TurnBlock } from "@/lib/turn";
 import { Request } from "./request";
 
 /** The agent's side of one turn: its text, tasks, media and questions. */
@@ -62,7 +61,7 @@ export function Reply({
             : !problem &&
               (waiting ? "Waiting for your answer" : "Reply finished")}
         </p>
-        {working && <Elapsed since={turn.startedAt} />}
+        {working && turn.startedAt && <Elapsed since={turn.startedAt} />}
       </div>
 
       {view?.state === "cancelled" && (

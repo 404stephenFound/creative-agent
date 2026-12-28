@@ -1,8 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { SavedAnswer } from "@/lib/saved-thread";
-import type { Question, RequestBlock } from "@/lib/turn";
+import {
+  summarizeAnswer,
+  type Answer,
+  type Question,
+  type RequestBlock,
+  type SavedAnswer,
+} from "@/lib/turn";
 
 type RequestProps = {
   block: RequestBlock;
@@ -66,11 +71,10 @@ function ClosedRequest({
 type FormProps = Pick<RequestProps, "block" | "disabled" | "onAnswer">;
 
 function ApprovalForm({ block, disabled, onAnswer }: FormProps) {
-  const decide = (decision: "approve" | "reject") =>
-    onAnswer({
-      answer: { kind: "approval", decision },
-      summary: [decision === "approve" ? "Approved" : "Declined"],
-    });
+  function decide(decision: "approve" | "reject") {
+    const answer: Answer = { kind: "approval", decision };
+    onAnswer({ answer, summary: summarizeAnswer([], answer) });
+  }
 
   return (
     <div className="w-full max-w-xl bg-white p-4">
@@ -121,26 +125,18 @@ function QuestionForm({ block, disabled, onAnswer }: FormProps) {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!complete || disabled) return;
-    onAnswer({
-      answer: {
-        kind: "answers",
-        answers: block.questions.map((question) => {
-          const { optionIds, text } = getDraft(question);
-          return {
-            question_id: question.id,
-            selected_option_ids: optionIds,
-            text: text.trim() || undefined,
-          };
-        }),
-      },
-      summary: block.questions.map((question) => {
+    const answer: Answer = {
+      kind: "answers",
+      answers: block.questions.map((question) => {
         const { optionIds, text } = getDraft(question);
-        const labels = question.options
-          .filter((option) => optionIds.includes(option.id))
-          .map((option) => option.label);
-        return [...labels, text.trim()].filter(Boolean).join(", ");
+        return {
+          question_id: question.id,
+          selected_option_ids: optionIds,
+          text: text.trim() || undefined,
+        };
       }),
-    });
+    };
+    onAnswer({ answer, summary: summarizeAnswer(block.questions, answer) });
   }
 
   return (

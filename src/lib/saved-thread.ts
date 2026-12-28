@@ -1,23 +1,4 @@
-import type { Attachment } from "./attachment";
-import type { Answer, TurnView } from "./turn";
-
-/** One request from the user and the agent's reply to it. */
-export type Turn = {
-  id: string;
-  prompt: string;
-  attachments?: Attachment[];
-  startedAt: number;
-  view?: TurnView;
-  error?: string;
-  /** What the user answered, by request ID. */
-  answers?: Record<string, SavedAnswer>;
-};
-
-export type SavedAnswer = {
-  answer: Answer;
-  /** The answer in words, one line per question, to show in the thread. */
-  summary: string[];
-};
+import type { Turn } from "./turn";
 
 const KEY = "creative-agent:thread";
 

@@ -1,16 +1,34 @@
-import type {
-  AgentAnswer,
-  AgentArtifact,
-  AgentInputRequest,
-  AgentResponseView,
-} from "@fal-ai/client";
+import type { AgentAnswer, AgentInputRequest } from "@fal-ai/client";
+import type { Attachment } from "./attachment";
+
+/** One request from the user and the agent's reply to it. */
+export type Turn = {
+  id: string;
+  prompt: string;
+  attachments?: Attachment[];
+  /** Missing when the turn was loaded from history. */
+  startedAt?: number;
+  view?: TurnView;
+  error?: string;
+  /** What the user answered, by request ID. */
+  answers?: Record<string, SavedAnswer>;
+};
+
+export type SavedAnswer = {
+  answer: Answer;
+  /** The answer in words, one line per question, to show in the thread. */
+  summary: string[];
+};
 
 /**
  * What the browser needs to draw one agent reply. The server converts fal's
  * response into this, so the page never depends on fal's own data shape.
  */
 export type TurnView = {
-  /** Identifies this reply on fal, so we can reconnect to it or stop it. */
+  /**
+   * Identifies this reply, so we can reconnect to it or stop it. Both IDs are
+   * signed by the server (see signed-id.ts), and the page only passes them on.
+   */
   responseId: string;
   conversationId: string;
   state: "working" | "needs_input" | "done" | "failed" | "cancelled";
@@ -66,138 +84,21 @@ export type ChatEvent =
   | { type: "update"; turn: TurnView }
   | { type: "error"; message: string };
 
-export function toTurnView(response: AgentResponseView): TurnView {
-  const state = getState(response);
-  return {
-    responseId: response.id,
-    conversationId: response.fal.conversation_id,
-    state,
-    activity: state === "working" ? getActivity(response) : undefined,
-    blocks: getBlocks(response),
-    error:
-      state === "failed"
-        ? (response.error?.message ?? "The agent stopped before finishing.")
-        : undefined,
-    resend: response.fal.pending_submission && {
-      requestId: response.fal.pending_submission.input_request_id,
-      message: response.fal.pending_submission.error.message,
-    },
-  };
-}
-
-function getState(response: AgentResponseView): TurnView["state"] {
-  if (response.status === "completed") return "done";
-  if (response.status === "cancelled") return "cancelled";
-  if (response.status === "failed" || response.status === "incomplete") {
-    return "failed";
+/** Puts an answer into words, one line per question. */
+export function summarizeAnswer(
+  questions: Question[],
+  answer: Answer,
+): string[] {
+  if (answer.kind === "approval") {
+    return [answer.decision === "approve" ? "Approved" : "Declined"];
   }
-  if (
-    response.fal.phase === "waiting_for_input" ||
-    response.fal.pending_submission
-  ) {
-    return "needs_input";
-  }
-  return "working";
-}
-
-function getActivity(response: AgentResponseView): string {
-  if (response.fal.phase === "cancelling") return "Stopping";
-  const running = response.fal.activities?.findLast(
-    (activity) => activity.status === "running",
-  );
-  return running?.label ?? "Working on it";
-}
-
-/** Keeps fal's order, so text and media appear in the order they were made. */
-function getBlocks(response: AgentResponseView): TurnBlock[] {
-  const blocks: TurnBlock[] = [];
-
-  for (const item of response.output) {
-    switch (item.type) {
-      case "message": {
-        const text = item.content
-          .map((part) =>
-            part.type === "output_text" ? part.text : part.fallback_text,
-          )
-          .join("\n\n")
-          .trim();
-        if (text) blocks.push({ type: "text", id: item.id, text });
-        break;
-      }
-      case "fal.artifact": {
-        const media = getMedia(item);
-        if (media) blocks.push({ type: "media", id: item.id, ...media });
-        break;
-      }
-      case "fal.input_request": {
-        blocks.push({
-          type: "request",
-          id: item.id,
-          prompt: item.prompt,
-          status: item.status,
-          questions:
-            item.kind === "clarification"
-              ? item.questions.map((question) => ({
-                  id: question.id,
-                  text: question.text,
-                  multiple: question.multiple,
-                  allowText: question.allow_text,
-                  options: question.options,
-                }))
-              : [],
-          decisions: item.kind === "approval" ? item.accepted_answers : [],
-        });
-        break;
-      }
-      case "fal.operation": {
-        // The response can complete even when one generation inside it failed.
-        if (item.status === "failed") {
-          blocks.push({
-            type: "problem",
-            id: item.id,
-            text: item.error?.message ?? `${item.name} failed.`,
-          });
-        }
-        // A finished task is replaced by the media it made.
-        if (item.status === "queued" || item.status === "in_progress") {
-          blocks.push({
-            type: "task",
-            id: item.id,
-            name: item.name,
-            waiting: item.status === "queued",
-            message: item.progress?.message,
-            progress: item.progress?.total
-              ? Math.min(item.progress.completed / item.progress.total, 1)
-              : undefined,
-          });
-        }
-        break;
-      }
-    }
-  }
-
-  return blocks;
-}
-
-function getMedia(
-  artifact: AgentArtifact,
-): { kind: MediaKind; url: string } | null {
-  const files = (artifact.files ?? []).filter((file) =>
-    file.url.startsWith("https://"),
-  );
-
-  // An artifact can hold several files, such as a video and its thumbnail.
-  // Prefer the one that matches what the artifact says it is.
-  const wanted = artifact.media_type;
-  const file =
-    files.find((file) => wanted && file.mime_type.startsWith(`${wanted}/`)) ??
-    files[0];
-  if (!file) return null;
-
-  const family = file.mime_type.split("/")[0];
-  const kind: MediaKind =
-    family === "image" || family === "video" || family === "audio"
-      ? family
-      : "file";
-  return { kind, url: file.url };
+  return questions.map((question) => {
+    const given = answer.answers.find(
+      (item) => item.question_id === question.id,
+    );
+    const labels = question.options
+      .filter((option) => given?.selected_option_ids.includes(option.id))
+      .map((option) => option.label);
+    return [...labels, given?.text].filter(Boolean).join(", ");
+  });
 }

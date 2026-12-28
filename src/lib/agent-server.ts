@@ -4,7 +4,8 @@ import {
   createFalClient,
   type AgentResponseView,
 } from "@fal-ai/client";
-import { toTurnView, type ChatEvent } from "./turn";
+import type { ChatEvent } from "./turn";
+import { toTurnView } from "./turn-view";
 
 /** Returns null when no key is set, so each route can explain what to do. */
 export function getFal() {
@@ -61,6 +62,10 @@ export function errorResponse(message: string, status: number) {
   return Response.json({ type: "error", message } satisfies ChatEvent, {
     status,
   });
+}
+
+export function notFoundResponse() {
+  return errorResponse("This reply is no longer available.", 404);
 }
 
 export function missingKeyResponse() {

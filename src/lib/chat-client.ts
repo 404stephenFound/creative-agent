@@ -1,5 +1,5 @@
 import type { Attachment } from "./attachment";
-import type { Answer, ChatEvent, TurnView } from "./turn";
+import type { Answer, ChatEvent, Turn, TurnView } from "./turn";
 
 type OnUpdate = (view: TurnView) => void;
 
@@ -18,6 +18,7 @@ export async function sendRequest(
   attachments: Attachment[],
   conversationId: string | undefined,
   onUpdate: OnUpdate,
+  signal: AbortSignal,
 ) {
   let latest: TurnView | undefined;
 
@@ -28,6 +29,7 @@ export async function sendRequest(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, attachments, conversationId }),
+        signal,
       },
       (view) => {
         latest = view;
@@ -42,7 +44,7 @@ export async function sendRequest(
   if (!latest) throw new Error(CONNECTION_LOST);
   // Never send the request twice: reconnect to the task that already exists.
   if (latest.state === "working") {
-    await watchReply(latest.responseId, onUpdate);
+    await watchReply(latest.responseId, onUpdate, signal);
   }
 }
 
@@ -50,7 +52,7 @@ export async function sendRequest(
 export async function watchReply(
   responseId: string,
   onUpdate: OnUpdate,
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ) {
   let latest = "";
   let finished = false;
@@ -75,7 +77,7 @@ export async function watchReply(
       if (error instanceof Error) problem = error;
     }
 
-    if (finished || signal?.aborted) return;
+    if (finished || signal.aborted) return;
     failures += 1;
     if (failures > MAX_RECONNECTS) throw problem;
     await new Promise((resolve) => setTimeout(resolve, 1000 * failures));
@@ -91,6 +93,7 @@ export async function sendAnswer(
   requestId: string,
   answer: Answer,
   onUpdate: OnUpdate,
+  signal: AbortSignal,
 ) {
   let response: Response;
   let event: ChatEvent;
@@ -109,11 +112,13 @@ export async function sendAnswer(
   }
 
   // The question changed or closed, so load what fal has now.
-  if (response.status === 409) return watchReply(responseId, onUpdate);
+  if (response.status === 409) return watchReply(responseId, onUpdate, signal);
   if (event.type === "error") throw new ServerError(event.message);
 
   onUpdate(event.turn);
-  if (event.turn.state === "working") await watchReply(responseId, onUpdate);
+  if (event.turn.state === "working") {
+    await watchReply(responseId, onUpdate, signal);
+  }
 }
 
 /** Asks the server to stop a reply. watchReply reports when it has stopped. */
@@ -123,6 +128,30 @@ export async function stopReply(responseId: string) {
     { method: "POST" },
   );
   if (!response.ok) throw new Error("Stop failed");
+}
+
+/** A past conversation that fal no longer has. Trying again won't help. */
+export class ConversationGoneError extends Error {}
+
+/** Loads a past conversation from fal. */
+export async function fetchConversation(
+  conversationId: string,
+  signal: AbortSignal,
+): Promise<Turn[]> {
+  let response: Response;
+  let result: { turns?: Turn[]; message?: string };
+  try {
+    response = await fetch(
+      `/api/conversations/${encodeURIComponent(conversationId)}`,
+      { signal },
+    );
+    result = await response.json();
+  } catch {
+    throw new Error("This conversation couldn't be opened.");
+  }
+  if (response.status === 404) throw new ConversationGoneError(result.message);
+  if (!result.turns) throw new Error(result.message);
+  return result.turns;
 }
 
 /** Uploads a file and returns its link on fal. */

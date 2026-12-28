@@ -5,15 +5,17 @@ import {
   errorResponse,
   getAgent,
   missingKeyResponse,
+  notFoundResponse,
 } from "@/lib/agent-server";
-import { toTurnView, type Answer, type ChatEvent } from "@/lib/turn";
+import { readSignedId } from "@/lib/signed-id";
+import type { Answer, ChatEvent } from "@/lib/turn";
+import { toTurnView } from "@/lib/turn-view";
 
 /** Sends the user's answer to a question or approval, so the task continues. */
 export async function POST(
   request: Request,
   { params }: RouteContext<"/api/chat/[responseId]/answer">,
 ) {
-  const { responseId } = await params;
   const body = await request.json().catch(() => null);
   const requestId = typeof body?.requestId === "string" ? body.requestId : "";
   const answer = parseAnswer(body?.answer);
@@ -23,6 +25,9 @@ export async function POST(
 
   const agent = getAgent();
   if (!agent) return missingKeyResponse();
+
+  const responseId = readSignedId("response", (await params).responseId);
+  if (!responseId) return notFoundResponse();
 
   // The same answer always gets the same key, so if it is sent twice, fal
   // treats it as one answer instead of approving or charging twice.

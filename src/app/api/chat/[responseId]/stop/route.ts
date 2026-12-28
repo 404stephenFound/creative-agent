@@ -2,7 +2,9 @@ import {
   errorResponse,
   getAgent,
   missingKeyResponse,
+  notFoundResponse,
 } from "@/lib/agent-server";
+import { readSignedId } from "@/lib/signed-id";
 
 /**
  * Asks fal to stop a task. fal may take a moment, so the page keeps watching
@@ -12,9 +14,11 @@ export async function POST(
   _request: Request,
   { params }: RouteContext<"/api/chat/[responseId]/stop">,
 ) {
-  const { responseId } = await params;
   const agent = getAgent();
   if (!agent) return missingKeyResponse();
+
+  const responseId = readSignedId("response", (await params).responseId);
+  if (!responseId) return notFoundResponse();
 
   try {
     await agent.responses.cancel(responseId);

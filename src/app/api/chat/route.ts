@@ -1,16 +1,11 @@
-import type { AgentInputContent } from "@fal-ai/client";
+import { buildInput } from "@/lib/agent-input";
 import {
   errorResponse,
   getAgent,
   missingKeyResponse,
   streamReply,
 } from "@/lib/agent-server";
-import {
-  ACCEPTED_TYPES,
-  getKind,
-  MAX_ATTACHMENTS,
-  parseLink,
-} from "@/lib/attachment";
+import { readSignedId } from "@/lib/signed-id";
 
 const MAX_PROMPT_LENGTH = 10_000;
 
@@ -18,10 +13,6 @@ const MAX_PROMPT_LENGTH = 10_000;
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
-  const conversation =
-    typeof body?.conversationId === "string" && body.conversationId
-      ? body.conversationId
-      : undefined;
 
   if (!prompt) return errorResponse("Type a request first.", 400);
   if (prompt.length > MAX_PROMPT_LENGTH) {
@@ -31,49 +22,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const content = buildContent(prompt, body?.attachments ?? []);
-  if (!content) {
+  const input = buildInput(prompt, body?.attachments ?? []);
+  if (!input) {
     return errorResponse("One of the attachments can't be used.", 400);
   }
 
   const agent = getAgent();
   if (!agent) return missingKeyResponse();
 
+  let conversation: string | undefined;
+  if (body?.conversationId) {
+    const id = readSignedId("conversation", String(body.conversationId));
+    if (!id) {
+      return errorResponse(
+        "This conversation can't be continued. Start a new chat.",
+        404,
+      );
+    }
+    conversation = id;
+  }
+
   // Aborting only stops watching: the task keeps running on fal.
   return streamReply(
-    agent.stream(
-      { input: [{ role: "user", content }], conversation },
-      { signal: request.signal },
-    ),
+    agent.stream({ input, conversation }, { signal: request.signal }),
   );
-}
-
-/** Turns the request into the parts fal expects. Null if a link is invalid. */
-function buildContent(
-  prompt: string,
-  attachments: unknown,
-): AgentInputContent[] | null {
-  if (!Array.isArray(attachments) || attachments.length > MAX_ATTACHMENTS) {
-    return null;
-  }
-
-  const media: AgentInputContent[] = [];
-  const links: string[] = [];
-  for (const item of attachments) {
-    const url = parseLink(String(item?.url ?? ""))?.url;
-    if (!url) return null;
-
-    // Uploaded files send their type, as their link may not show it.
-    const mimeType = ACCEPTED_TYPES.find((type) => type === item.mimeType);
-    if (!mimeType) links.push(url);
-    else if (getKind(mimeType) === "image") {
-      media.push({ type: "input_image", image_url: url });
-    } else {
-      media.push({ type: "input_file", file_url: url, mime_type: mimeType });
-    }
-  }
-
-  // fal has no part for a web page, so the agent reads those from the text.
-  const text = [prompt, ...links.map((url) => `Link: ${url}`)].join("\n");
-  return [{ type: "input_text", text }, ...media];
 }
