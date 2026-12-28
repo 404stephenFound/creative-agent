@@ -1,26 +1,46 @@
-import type { TurnBlock, TurnView } from "@/lib/turn";
+"use client";
 
-/** The agent's side of one turn: its text, media, questions and problems. */
-export function Reply({ view, error }: { view?: TurnView; error?: string }) {
+import { useEffect, useState } from "react";
+import type { Turn } from "@/lib/saved-thread";
+import type { TurnBlock } from "@/lib/turn";
+
+/** The agent's side of one turn: its text, tasks, media and problems. */
+export function Reply({
+  turn,
+  stopping,
+  onReconnect,
+}: {
+  turn: Turn;
+  stopping: boolean;
+  onReconnect?: () => void;
+}) {
+  const { view, error } = turn;
   const working = !error && (!view || view.state === "working");
   const problem = error ?? view?.error;
+  const activity = stopping
+    ? "Stopping"
+    : (view?.activity ?? "Sending your request");
+
+  // Once a reply ends, a task that never finished is no longer running.
+  const blocks = view?.blocks.filter(
+    (block) => block.type !== "task" || working,
+  );
 
   return (
     <div className="flex flex-col gap-5">
-      {view?.blocks.map((block) => (
+      {blocks?.map((block) => (
         <Block key={block.id} block={block} />
       ))}
 
-      <p role="status" className={working ? "text-ink-soft" : "sr-only"}>
-        {working ? (
-          <span className="flex items-center gap-2.5">
-            <span className="size-2.5 shrink-0 bg-cobalt motion-safe:animate-pulse" />
-            {view?.activity ?? "Sending your request"}
-          </span>
-        ) : (
-          !problem && "Reply finished"
+      <div className={working ? "flex items-center gap-2.5" : "sr-only"}>
+        {working && (
+          <span className="size-2.5 shrink-0 bg-cobalt motion-safe:animate-pulse" />
         )}
-      </p>
+        <p role="status" className="text-ink-soft">
+          {working ? activity : !problem && "Reply finished"}
+        </p>
+        {working && <Elapsed since={turn.startedAt} />}
+      </div>
 
       {view?.state === "needs_input" && (
         <p className="text-ink-soft">
@@ -29,9 +49,70 @@ export function Reply({ view, error }: { view?: TurnView; error?: string }) {
         </p>
       )}
       {view?.state === "cancelled" && (
-        <p className="text-ink-soft">This request was cancelled.</p>
+        <p className="text-ink-soft">
+          Stopped. fal may still charge for work it had already started.
+        </p>
       )}
       {problem && <Problem text={problem} />}
+      {error && onReconnect && (
+        <button
+          type="button"
+          onClick={onReconnect}
+          className="h-11 self-start rounded-lg border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-white"
+        >
+          Check again
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Counts up while a reply is running, so a slow video doesn't look stuck. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+  return (
+    // Hidden from screen readers, which would announce it every second.
+    <span aria-hidden className="text-ink-soft tabular-nums">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
+}
+
+function Task({ block }: { block: Extract<TurnBlock, { type: "task" }> }) {
+  const percent =
+    block.progress === undefined ? null : Math.round(block.progress * 100);
+
+  return (
+    <div className="w-full max-w-md bg-white p-4">
+      <div className="flex justify-between gap-4">
+        <p className="font-semibold [overflow-wrap:anywhere]">{block.name}</p>
+        {percent !== null && <p className="tabular-nums">{percent}%</p>}
+      </div>
+      <p className="mt-0.5 text-ink-soft">
+        {block.message ?? (block.waiting ? "Waiting to start" : "In progress")}
+      </p>
+      {percent !== null && (
+        <div
+          role="progressbar"
+          aria-label={block.name}
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="mt-3 h-2 bg-ink/15"
+        >
+          <div
+            className="h-full bg-cobalt motion-safe:transition-[width] motion-safe:duration-500"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -46,6 +127,8 @@ function Block({ block }: { block: TurnBlock }) {
       );
     case "media":
       return <Media block={block} />;
+    case "task":
+      return <Task block={block} />;
     case "question":
       return (
         <div>

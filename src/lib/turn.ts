@@ -5,6 +5,8 @@ import type { AgentArtifact, AgentResponseView } from "@fal-ai/client";
  * response into this, so the page never depends on fal's own data shape.
  */
 export type TurnView = {
+  /** Identifies this reply on fal, so we can reconnect to it or stop it. */
+  responseId: string;
   conversationId: string;
   state: "working" | "needs_input" | "done" | "failed" | "cancelled";
   /** What the agent is doing right now. Only set while working. */
@@ -16,6 +18,15 @@ export type TurnView = {
 export type TurnBlock =
   | { type: "text"; id: string; text: string }
   | { type: "media"; id: string; kind: MediaKind; url: string }
+  | {
+      type: "task";
+      id: string;
+      name: string;
+      waiting: boolean;
+      message?: string;
+      /** From 0 to 1. Missing when fal does not report a total. */
+      progress?: number;
+    }
   | { type: "question"; id: string; text: string; options: string[] }
   | { type: "problem"; id: string; text: string };
 
@@ -29,6 +40,7 @@ export type ChatEvent =
 export function toTurnView(response: AgentResponseView): TurnView {
   const state = getState(response);
   return {
+    responseId: response.id,
     conversationId: response.fal.conversation_id,
     state,
     activity: state === "working" ? getActivity(response) : undefined,
@@ -51,12 +63,7 @@ function getState(response: AgentResponseView): TurnView["state"] {
 }
 
 function getActivity(response: AgentResponseView): string {
-  // A running generation is the most useful thing to report, so check it first.
-  for (const item of response.output) {
-    if (item.type === "fal.operation" && item.status === "in_progress") {
-      return item.progress?.message ?? item.name;
-    }
-  }
+  if (response.fal.phase === "cancelling") return "Stopping";
   const running = response.fal.activities?.findLast(
     (activity) => activity.status === "running",
   );
@@ -112,6 +119,19 @@ function getBlocks(response: AgentResponseView): TurnBlock[] {
             type: "problem",
             id: item.id,
             text: item.error?.message ?? `${item.name} failed.`,
+          });
+        }
+        // A finished task is replaced by the media it made.
+        if (item.status === "queued" || item.status === "in_progress") {
+          blocks.push({
+            type: "task",
+            id: item.id,
+            name: item.name,
+            waiting: item.status === "queued",
+            message: item.progress?.message,
+            progress: item.progress?.total
+              ? Math.min(item.progress.completed / item.progress.total, 1)
+              : undefined,
           });
         }
         break;
