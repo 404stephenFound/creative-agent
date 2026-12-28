@@ -1,9 +1,11 @@
+import type { Attachment } from "./attachment";
 import type { Answer, TurnView } from "./turn";
 
 /** One request from the user and the agent's reply to it. */
 export type Turn = {
   id: string;
   prompt: string;
+  attachments?: Attachment[];
   startedAt: number;
   view?: TurnView;
   error?: string;

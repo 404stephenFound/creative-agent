@@ -1,3 +1,4 @@
+import type { Attachment } from "./attachment";
 import type { Answer, ChatEvent, TurnView } from "./turn";
 
 type OnUpdate = (view: TurnView) => void;
@@ -14,6 +15,7 @@ const CONNECTION_LOST =
  */
 export async function sendRequest(
   prompt: string,
+  attachments: Attachment[],
   conversationId: string | undefined,
   onUpdate: OnUpdate,
 ) {
@@ -25,7 +27,7 @@ export async function sendRequest(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, conversationId }),
+        body: JSON.stringify({ prompt, attachments, conversationId }),
       },
       (view) => {
         latest = view;
@@ -121,6 +123,25 @@ export async function stopReply(responseId: string) {
     { method: "POST" },
   );
   if (!response.ok) throw new Error("Stop failed");
+}
+
+/** Uploads a file and returns its link on fal. */
+export async function uploadFile(file: File, signal: AbortSignal) {
+  const body = new FormData();
+  body.append("file", file);
+
+  let response: Response;
+  let result: { url?: string; message?: string };
+  try {
+    response = await fetch("/api/upload", { method: "POST", body, signal });
+    result = await response.json();
+  } catch {
+    throw new Error("This file couldn't be uploaded. Try again.");
+  }
+  if (!response.ok || !result.url) {
+    throw new Error(result.message ?? "This file couldn't be uploaded.");
+  }
+  return result.url;
 }
 
 /** Reads one streamed response, line by line. */

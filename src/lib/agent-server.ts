@@ -7,9 +7,13 @@ import {
 import { toTurnView, type ChatEvent } from "./turn";
 
 /** Returns null when no key is set, so each route can explain what to do. */
-export function getAgent() {
+export function getFal() {
   const credentials = process.env.FAL_KEY;
-  return credentials ? createFalClient({ credentials }).agent : null;
+  return credentials ? createFalClient({ credentials }) : null;
+}
+
+export function getAgent() {
+  return getFal()?.agent ?? null;
 }
 
 /**

@@ -15,8 +15,10 @@ import {
   type Turn,
 } from "@/lib/saved-thread";
 import type { TurnView } from "@/lib/turn";
+import type { Attachment } from "@/lib/attachment";
 import { Composer } from "./composer";
 import { Reply } from "./reply";
+import { SentAttachments } from "./sent-attachments";
 
 export function Chat() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -109,15 +111,20 @@ export function Chat() {
     };
   }, []);
 
-  function handleSend(prompt: string) {
+  function handleSend(prompt: string, attachments: Attachment[]) {
     const id = crypto.randomUUID();
     const conversationId = turns.findLast((turn) => turn.view)?.view
       ?.conversationId;
 
     followRef.current = true;
-    setTurns((all) => [...all, { id, prompt, startedAt: Date.now() }]);
+    setTurns((all) => [
+      ...all,
+      { id, prompt, attachments, startedAt: Date.now() },
+    ]);
     follow(id, () =>
-      sendRequest(prompt, conversationId, (view) => updateTurn(id, { view })),
+      sendRequest(prompt, attachments, conversationId, (view) =>
+        updateTurn(id, { view }),
+      ),
     );
   }
 
@@ -186,8 +193,8 @@ export function Chat() {
               What do you want to see?
             </h1>
             <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink-soft">
-              Describe an image or a video. The agent picks the model, makes it,
-              and you can keep asking for changes.
+              Describe an image or a video, or add your own to edit. The agent
+              makes it, and you can keep asking for changes.
             </p>
           </>
         )}
@@ -196,6 +203,9 @@ export function Chat() {
             <h2 className="self-start bg-tape px-3.5 py-2 text-lg leading-snug font-medium break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
               {turn.prompt}
             </h2>
+            {turn.attachments && turn.attachments.length > 0 && (
+              <SentAttachments items={turn.attachments} />
+            )}
             <Reply
               turn={turn}
               busy={busy}
