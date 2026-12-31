@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://creative-agent-tau.vercel.app"><img src="https://img.shields.io/badge/Live_app-Open-2446d8?style=for-the-badge" alt="Open the live app"></a>
+  <a href="https://creative-agent-gamma.vercel.app"><img src="https://img.shields.io/badge/Live_app-Open-2446d8?style=for-the-badge" alt="Open the live app"></a>
   <a href="WRITEUP.md"><img src="https://img.shields.io/badge/Write--up-Read-ffd84a?style=for-the-badge" alt="Read the write-up"></a>
 </p>
 
