@@ -33,7 +33,8 @@ are in the submission email.
 </p>
 
 <p align="center">
-  <em>One real request on the live fal service, shown at its actual speed. The image in the banner is its result.</em>
+  <em>One real request on the live fal service, shown at its actual speed. The image in the banner is its result.</em><br>
+  <a href="docs/demo.mp4">Watch the captioned video (32 seconds, no sound)</a>
 </p>
 
 ## Scope
