@@ -49,9 +49,9 @@ I signed every conversation ID so that nobody can open someone else's work by gu
 
 ## Where it stands
 
-The core flow works on the real fal service: I asked for one image and it came back in the
-chat. My credit is limited, so I have only tested the rest of Version 1 against the
-simulated service. The next real test is one photo edit. The app can also ask for video,
+The core flow works on the real fal service: I asked for an image twice, and both came back
+in the chat. The second run is the demo in the README. My credit is limited, so I have only
+tested the rest of Version 1 against a simulated service. The next real test is one photo edit. The app can also ask for video,
 but my key only includes image models, so that needs a different key to test.
 
 I used an AI coding tool throughout, as the brief allows.
