@@ -16,10 +16,11 @@ Engineering assignment. The reasoning behind it is in the [write-up](WRITEUP.md)
 5. **Image model menu.** Let the agent choose, or pick FLUX schnell, FLUX dev,
    Nano Banana 2.1 or GPT Image 2.
 6. **Conversation history.** Reopen and continue past conversations.
+7. **Login.** One shared ID and password keeps strangers from using the fal credit.
 
 ## Version 2: what comes next, in priority order
 
-1. **Login with a spending limit.** Your history follows you to any device, and
+1. **Personal accounts with a spending limit.** Your history follows you to any device, and
    one person can't use up everyone's credit.
 2. **Saved skills.** Repeat a result you liked in one click.
 3. **Audio and 3D.** More formats, once images and video work well.
@@ -50,15 +51,18 @@ may show `ERESOLVE` warnings about ESLint plugins, which you can ignore.
 | Name | Required | What it does |
 | --- | --- | --- |
 | `FAL_KEY` | Yes | Your fal key. Only the server reads it. |
-| `APP_SECRET` | Recommended | Any long random text, used to sign conversation IDs. Without it, changing `FAL_KEY` means past conversations can't be reopened. |
+| `APP_USERNAME` | When hosted | The ID visitors log in with. |
+| `APP_PASSWORD` | When hosted | The password visitors log in with. |
+| `APP_SECRET` | Recommended | Any long random text, used to sign logins and conversation IDs. Without it, changing `FAL_KEY` logs everyone out and breaks their history. |
+
+With `npm run dev`, the login is optional. A production build stays closed until both login
+values are set.
 
 ## Host it on Vercel
 
 1. In [Vercel](https://vercel.com/new), import this repository.
-2. Add `FAL_KEY` and `APP_SECRET` as environment variables.
-3. Deploy, then open the link.
-
-There is no login yet, so anyone with the link can use your fal credit.
+2. Add all four environment variables.
+3. Deploy, then open the link in a private window to check that the login page appears.
 
 ## How it works
 
@@ -80,7 +84,7 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
 
 | File | What it does |
 | --- | --- |
-| `src/lib/signed-id.ts` | Signs and checks conversation IDs |
+| `src/proxy.ts`, `src/lib/session.ts` | Check the login before every page and API route |
 | `src/app/api/` | Sends requests, answers and files to fal, and loads past conversations |
 | `src/lib/models.ts` | Lists the image models and the rules sent to the agent |
 | `src/lib/turn-view.ts` | Turns fal's response into what the page draws |
@@ -94,7 +98,7 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
 - **Making videos needs a key that includes video models.** The key used here only includes
   images, so expect the agent to offer an image instead.
 - History stays in one browser, and clearing browser data removes it.
-- There is no login or spending limit, so everyone with the link shares the same fal credit.
+- Everyone who has the login shares the same fal credit, and there is no spending limit.
 - Files can be up to 4 MB. They are stored on fal, where anyone with the link may be able
   to open them.
 - In a reopened conversation, only the latest reply shows whether it failed or was stopped.
