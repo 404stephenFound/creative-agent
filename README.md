@@ -1,81 +1,68 @@
 # Creative Agent
 
-A chat app where you describe an image or video and an agent makes it. Built with
-Next.js and the [fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) (alpha)
-for the GoStudio Product Engineering assignment.
-
-> **Status:** the core flow works on the real fal service: one request in, one image
-> back. To save credit, everything else below has only been tested against a simulated
-> fal service, including video, photo edits, and questions and approvals.
+Describe an image in a chat, and an AI agent makes it. Add your own photo and it can edit
+that instead. Built with Next.js, TypeScript and the
+[fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) for the GoStudio Product
+Engineering assignment. The reasoning behind it is in the [write-up](WRITEUP.md).
 
 ## Version 1: what is built
 
-1. **Prompt to image or video.** Type a request, watch the reply arrive, and get the
-   result in the thread. Follow-ups continue the same conversation.
-2. **Live progress.** See each running task, stop it, and refresh or lose the
-   connection without losing the work or paying for it twice.
+1. **Chat to image.** Type a request, watch the reply arrive, and keep asking for changes.
+2. **Live progress.** See each task run, stop it, or refresh without losing it or paying
+   twice.
 3. **Questions and approvals.** Answer the agent with options, text, or Approve and
    Decline buttons.
 4. **Attachments.** Choose, drop or paste images and videos, or add a link.
 5. **Image model menu.** Let the agent choose, or pick FLUX schnell, FLUX dev,
    Nano Banana 2.1 or GPT Image 2.
 6. **Conversation history.** Reopen and continue past conversations.
-7. **Clear errors.** Every failure says what happened and what to do next.
+7. **Login.** One shared ID and password keeps strangers from using the fal credit.
 
 ## Version 2: what comes next, in priority order
 
-1. **Login with a spending limit.** History follows you to any device, and the app can
-   be shared without one person using up the credit.
+1. **Personal accounts with a spending limit.** Your history follows you to any device, and
+   one person can't use up everyone's credit.
 2. **Saved skills.** Repeat a result you liked in one click.
-3. **Audio and 3D.** Useful, but not what most people come for first.
+3. **Audio and 3D.** More formats, once images and video work well.
 
-## Run it
+## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 24 (the version this was built with) and a fal
-account with credit.
+You need [Node.js](https://nodejs.org) 24 and a [fal](https://fal.ai) key that can use the
+fal Agent.
 
-1. Install the packages:
+```bash
+git clone https://github.com/404stephenFound/creative-agent.git
+cd creative-agent
+npm install
+cp .env.example .env.local
+```
 
-   ```bash
-   npm install
-   ```
+Put your key after `FAL_KEY=` in `.env.local`, then start the app:
 
-   You may see `ERESOLVE` warnings about ESLint plugins. They don't stop the install.
+```bash
+npm run dev
+```
 
-2. Create a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys) with the
-   **AGENT** permission preset. Other presets are refused. If your dashboard doesn't
-   show it, ask fal support.
-
-3. Copy the example settings, then paste your key into `.env.local`:
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-4. Start the app and open [localhost:3000](http://localhost:3000):
-
-   ```bash
-   npm run dev
-   ```
-
-For a production build, run `npm run build` and then `npm start`.
+Open [localhost:3000](http://localhost:3000) and pick an example to try it. `npm install`
+may show `ERESOLVE` warnings about ESLint plugins, which you can ignore.
 
 ### Environment variables
 
 | Name | Required | What it does |
 | --- | --- | --- |
 | `FAL_KEY` | Yes | Your fal key. Only the server reads it. |
-| `APP_SECRET` | No | Any long random text, used to sign saved conversation IDs. Without it, changing `FAL_KEY` means past conversations can't be reopened. |
+| `APP_USERNAME` | When hosted | The ID visitors log in with. |
+| `APP_PASSWORD` | When hosted | The password visitors log in with. |
+| `APP_SECRET` | Recommended | Any long random text, used to sign logins and conversation IDs. Without it, changing `FAL_KEY` logs everyone out and breaks their history. |
 
-### What it costs
+With `npm run dev`, the login is optional. A production build stays closed until both login
+values are set.
 
-fal charges for each image or video at that model's price (see
-[the price list](https://fal.ai/pricing)). To test cheaply, choose **FLUX schnell** in the
-menu and ask for one image.
+## Host it on Vercel
 
-Every request tells the agent to use only the image models listed in
-`src/lib/models.ts`. This guides the agent but can't force it, so the key's own limits are
-the real safeguard.
+1. In [Vercel](https://vercel.com/new), import this repository.
+2. Add all four environment variables.
+3. Deploy, then open the link in a private window to check that the login page appears.
 
 ## How it works
 
@@ -84,37 +71,34 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
          ◄──  one line of JSON per update     ◄──
 ```
 
-- **Each update is the whole reply so far.** The page replaces what it shows instead of
-  adding to it, so reconnecting can't duplicate or lose text.
-- **A request is sent once.** If the connection drops, the app reconnects to the same
-  reply by its ID. It never sends the request again without being asked.
+- **Each update is the whole reply so far.** The page replaces what it shows, so
+  reconnecting can't repeat or lose text.
+- **A request is sent once.** If the connection drops, the app reconnects to the same reply
+  and never sends the request again without being asked.
 - **There is no database.** fal stores the conversations, and the browser keeps a list of
   the ones it started.
-- **IDs are signed.** All visitors share one fal account, so the server signs every ID it
-  sends to the browser and refuses any it didn't sign.
-
-### Where to look
+- **IDs are signed.** Everyone shares one fal account, so the server refuses any
+  conversation ID it didn't give out.
+- **The agent is told which image models to use.** This guides it but can't force it, so
+  the key's own limits are the real safeguard.
 
 | File | What it does |
 | --- | --- |
-| `src/app/api/chat/` | Sends requests and answers, reconnects to replies and stops them |
-| `src/app/api/upload/`, `src/app/api/conversations/` | Uploads files and loads past conversations |
-| `src/lib/models.ts` | Lists the image models and tells the agent which to use |
+| `src/proxy.ts`, `src/lib/session.ts` | Check the login before every page and API route |
+| `src/app/api/` | Sends requests, answers and files to fal, and loads past conversations |
+| `src/lib/models.ts` | Lists the image models and the rules sent to the agent |
 | `src/lib/turn-view.ts` | Turns fal's response into what the page draws |
-| `src/lib/chat-client.ts` | Reads the stream in the browser and reconnects |
-| `src/lib/signed-id.ts` | Signs and checks IDs |
+| `src/lib/chat-client.ts` | Reads the reply in the browser and reconnects |
 | `src/components/use-thread.ts` | Holds the open conversation and its actions |
 
-## Known limits
+## What has been tested, and known limits
 
-- **Don't publish it as it is.** There is no login or spending limit, so anyone with the
-  link could use your fal credit.
+- **Tested on the real fal service:** one image request, from prompt to picture. To save
+  credit, the other fal features were tested against a simulated fal service.
+- **Making videos needs a key that includes video models.** The key used here only includes
+  images, so expect the agent to offer an image instead.
 - History stays in one browser, and clearing browser data removes it.
-- When you reopen a conversation, only its latest reply shows whether it failed or was
-  stopped.
-- Files can be up to 25 MB, and some hosts allow less. Uploads go to fal, where anyone
-  with the link may be able to open them.
-- **Video needs a key that includes video models.** The key used for development only
-  includes images, so making a video hasn't been tested on the real service.
-- fal's docs don't say whether the agent accepts uploaded videos, so that still needs a
-  live test.
+- Everyone who has the login shares the same fal credit, and there is no spending limit.
+- Files can be up to 4 MB. They are stored on fal, where anyone with the link may be able
+  to open them.
+- In a reopened conversation, only the latest reply shows whether it failed or was stopped.

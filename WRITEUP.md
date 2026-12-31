@@ -19,6 +19,7 @@ Someone who opens an AI creative tool for the first time has three worries:
 | Questions and approvals as forms and buttons | The agent can check before it guesses or spends |
 | Attachments by choosing, dropping, pasting or linking | Many people want to change a photo they already have |
 | A menu of image models | You can choose between cost and quality, or leave it to the agent |
+| A shared login | The app can be online without strangers spending the credit |
 | Conversation history | You can return to earlier work and continue it |
 
 I spent the most effort on recovery. A demo works without it, but a paid product that
@@ -26,14 +27,14 @@ charges twice after a dropped connection loses people's trust.
 
 ## What I left for Version 2, in priority order
 
-1. **Login with a spending limit:** history on any device, and safe to share publicly.
+1. **Personal accounts with a spending limit:** history on any device, and safe to share widely.
 2. **Saved skills:** repeat a good result in one click.
 3. **Audio and 3D:** more formats, once images and video work well.
 
-Leaving out login was the biggest trade-off. History only lives in one browser, and the
-app shouldn't be public yet. In return there is no database to run, and a reviewer can
-start it with one key. Because visitors would share one fal account, I signed every
-conversation ID so that nobody can open someone else's work by guessing it.
+Using one shared login instead of personal accounts was the biggest trade-off. History only
+lives in one browser, and everyone shares the same credit. In return there is no database to
+run, and a reviewer can start the app with one key. Because visitors share one fal account,
+I signed every conversation ID so that nobody can open someone else's work by guessing it.
 
 ## What I learned
 

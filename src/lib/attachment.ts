@@ -8,7 +8,8 @@ export type Attachment = {
 };
 
 export const MAX_ATTACHMENTS = 10;
-export const MAX_FILE_MB = 25;
+/** Kept under the 4.5 MB that Vercel accepts in one request. */
+export const MAX_FILE_MB = 4;
 export const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 
 const MIME_TYPES: Record<string, string> = {
