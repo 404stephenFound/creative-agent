@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { SavedAnswer, Turn, TurnBlock } from "@/lib/turn";
 import { Request } from "./request";
 
@@ -9,6 +9,7 @@ export function Reply({
   turn,
   busy,
   stopping,
+  renderMedia,
   onAnswer,
   onResend,
   onReconnect,
@@ -16,6 +17,8 @@ export function Reply({
   turn: Turn;
   busy: boolean;
   stopping: boolean;
+  /** Draws an image or video, given its block ID. */
+  renderMedia: (blockId: string) => ReactNode;
   onAnswer: (requestId: string, answer: SavedAnswer) => void;
   onResend?: () => void;
   onReconnect?: () => void;
@@ -48,6 +51,9 @@ export function Reply({
             disabled={busy}
             onAnswer={(answer) => onAnswer(block.id, answer)}
           />
+        ) : block.type === "media" &&
+          (block.kind === "image" || block.kind === "video") ? (
+          <Fragment key={block.id}>{renderMedia(block.id)}</Fragment>
         ) : (
           <Block key={block.id} block={block} />
         ),
@@ -122,7 +128,7 @@ function Task({ block }: { block: Extract<TurnBlock, { type: "task" }> }) {
     block.progress === undefined ? null : Math.round(block.progress * 100);
 
   return (
-    <div className="w-full max-w-md bg-white p-4">
+    <div className="w-full max-w-md bg-white p-4 lg:bg-lightbox">
       <div className="flex justify-between gap-4">
         <p className="font-semibold [overflow-wrap:anywhere]">{block.name}</p>
         {percent !== null && <p className="tabular-nums">{percent}%</p>}
@@ -162,7 +168,7 @@ function Block({
         </p>
       );
     case "media":
-      return <Media block={block} />;
+      return <OtherMedia block={block} />;
     case "task":
       return <Task block={block} />;
     case "problem":
@@ -170,29 +176,14 @@ function Block({
   }
 }
 
-function Media({ block }: { block: Extract<TurnBlock, { type: "media" }> }) {
+/** Anything the canvas can't show, such as audio. */
+function OtherMedia({
+  block,
+}: {
+  block: Extract<TurnBlock, { type: "media" }>;
+}) {
   return (
     <figure className="flex flex-col items-start gap-2">
-      {block.kind === "image" && (
-        // fal has already sized the image and its hosts can vary, so next/image
-        // would add configuration without a benefit here.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={block.url}
-          alt="Generated image"
-          className="max-h-[70vh] max-w-full bg-ink/10"
-        />
-      )}
-      {block.kind === "video" && (
-        <video
-          src={block.url}
-          controls
-          playsInline
-          preload="metadata"
-          aria-label="Generated video"
-          className="max-h-[70vh] max-w-full bg-ink"
-        />
-      )}
       {block.kind === "audio" && (
         <audio
           src={block.url}

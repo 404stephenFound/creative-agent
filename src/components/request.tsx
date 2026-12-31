@@ -77,7 +77,7 @@ function ApprovalForm({ block, disabled, onAnswer }: FormProps) {
   }
 
   return (
-    <div className="w-full max-w-xl bg-white p-4">
+    <div className="w-full max-w-xl bg-white p-4 lg:bg-lightbox">
       <p className="font-semibold [overflow-wrap:anywhere]">{block.prompt}</p>
       <p className="mt-0.5 text-ink-soft">
         Approving lets the agent go ahead, which can use your fal credit.
@@ -142,7 +142,7 @@ function QuestionForm({ block, disabled, onAnswer }: FormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full max-w-xl flex-col gap-6 bg-white p-4"
+      className="flex w-full max-w-xl flex-col gap-6 bg-white p-4 lg:bg-lightbox"
     >
       {block.questions.map((question) => (
         <QuestionField

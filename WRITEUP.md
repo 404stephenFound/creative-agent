@@ -14,6 +14,7 @@ Someone who opens an AI creative tool for the first time has three worries:
 | --- | --- |
 | Example prompts that fill the box but don't send | A quick start, without spending by accident |
 | Streamed replies, with images and videos in the thread | You can see it working and get the result in place |
+| A canvas with every version beside the chat | You can compare results and change the one you like |
 | Progress cards, a timer and a Stop button | A slow task doesn't look stuck, and you can end it |
 | Recovery after a refresh or lost connection | You never lose or pay twice for work already running |
 | Questions and approvals as forms and buttons | The agent can check before it guesses or spends |

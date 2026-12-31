@@ -8,15 +8,17 @@ Engineering assignment. The reasoning behind it is in the [write-up](WRITEUP.md)
 ## Version 1: what is built
 
 1. **Chat to image.** Type a request, watch the reply arrive, and keep asking for changes.
-2. **Live progress.** See each task run, stop it, or refresh without losing it or paying
+2. **Canvas.** On a computer, results appear large beside the chat with every version
+   below. Edit one, try another, or download it. On a phone, they appear in the chat.
+3. **Live progress.** See each task run, stop it, or refresh without losing it or paying
    twice.
-3. **Questions and approvals.** Answer the agent with options, text, or Approve and
+4. **Questions and approvals.** Answer the agent with options, text, or Approve and
    Decline buttons.
-4. **Attachments.** Choose, drop or paste images and videos, or add a link.
-5. **Image model menu.** Let the agent choose, or pick FLUX schnell, FLUX dev,
+5. **Attachments.** Choose, drop or paste images and videos, or add a link.
+6. **Image model menu.** Let the agent choose, or pick FLUX schnell, FLUX dev,
    Nano Banana 2.1 or GPT Image 2.
-6. **Conversation history.** Reopen and continue past conversations.
-7. **Login.** One shared ID and password keeps strangers from using the fal credit.
+7. **Conversation history.** Reopen and continue past conversations.
+8. **Login.** One shared ID and password keeps strangers from using the fal credit.
 
 ## Version 2: what comes next, in priority order
 
@@ -89,6 +91,7 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
 | `src/lib/models.ts` | Lists the image models and the rules sent to the agent |
 | `src/lib/turn-view.ts` | Turns fal's response into what the page draws |
 | `src/lib/chat-client.ts` | Reads the reply in the browser and reconnects |
+| `src/components/canvas.tsx` | Shows the selected picture and every version |
 | `src/components/use-thread.ts` | Holds the open conversation and its actions |
 
 ## What has been tested, and known limits

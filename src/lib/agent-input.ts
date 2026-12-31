@@ -28,14 +28,13 @@ export function buildInput(
     const url = parseLink(String(item?.url ?? ""))?.url;
     if (!url) return null;
 
-    // Uploaded files send their type, as their link may not show it.
-    const mimeType = ACCEPTED_TYPES.find((type) => type === item.mimeType);
-    if (!mimeType) links.push(url);
-    else if (getKind(mimeType) === "image") {
+    // The page says what each one is, as a link alone may not show it.
+    if (item.kind === "image") {
       media.push({ type: "input_image", image_url: url });
-    } else {
+    } else if (item.kind === "video") {
+      const mimeType = ACCEPTED_TYPES.find((type) => type === item.mimeType);
       media.push({ type: "input_file", file_url: url, mime_type: mimeType });
-    }
+    } else links.push(url);
   }
 
   // fal has no part for a web page, so the agent reads those from the text.
@@ -71,8 +70,9 @@ export function readInput(input: AgentRequest["input"]): {
       return [{ kind: "image", url: part.image_url, name: "Your image" }];
     }
     if (part.type === "input_file") {
-      const kind = getKind(part.mime_type ?? "");
-      return [{ kind, url: part.file_url, name: `Your ${kind}` }];
+      const mimeType = part.mime_type;
+      const kind = getKind(mimeType ?? "video/mp4");
+      return [{ kind, url: part.file_url, name: `Your ${kind}`, mimeType }];
     }
     return [];
   });

@@ -6,14 +6,15 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type RefObject,
 } from "react";
 import { ACCEPTED_TYPES, type Attachment } from "@/lib/attachment";
 import { MODEL_OPTIONS } from "@/lib/models";
 import { Examples, type Example } from "./examples";
 import {
-  useAttachments,
   useFileDrop,
   type DraftAttachment,
+  type useAttachments,
 } from "./use-attachments";
 
 export function Composer({
@@ -22,6 +23,8 @@ export function Composer({
   placeholder,
   notice,
   showExamples,
+  attachments,
+  textRef,
   onSend,
   onStop,
 }: {
@@ -31,6 +34,8 @@ export function Composer({
   placeholder: string;
   notice?: string;
   showExamples: boolean;
+  attachments: ReturnType<typeof useAttachments>;
+  textRef: RefObject<HTMLTextAreaElement | null>;
   onSend: (prompt: string, attachments: Attachment[], model: string) => void;
   /** Missing while there is nothing that can be stopped. */
   onStop?: () => void;
@@ -38,10 +43,8 @@ export function Composer({
   const [text, setText] = useState("");
   const [model, setModel] = useState("");
   const [addingLink, setAddingLink] = useState(false);
-  const attachments = useAttachments();
   const dragging = useFileDrop(attachments.addFiles);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
 
   const canSend =
     !busy && !waiting && text.trim() !== "" && attachments.ready;
@@ -87,7 +90,10 @@ export function Composer({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="sticky bottom-0 bg-lightbox pb-5">
+    <form
+      onSubmit={handleSubmit}
+      className="sticky bottom-0 -mx-4 bg-inherit px-4 pb-5 sm:-mx-6 sm:px-6"
+    >
       {showExamples && <Examples onPick={pickExample} />}
       {problem && (
         <p role="alert" className="pb-2 text-alarm [overflow-wrap:anywhere]">

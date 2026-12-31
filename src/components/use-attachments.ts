@@ -95,6 +95,21 @@ export function useAttachments() {
     return true;
   }
 
+  /** Attaches a picture the agent made, so the user can ask for changes. */
+  function addImage(url: string) {
+    if (items.some((item) => item.url === url)) return;
+    if (items.length >= MAX_ATTACHMENTS) {
+      setNotice(`You can attach up to ${MAX_ATTACHMENTS} items.`);
+      return;
+    }
+    setNotice(undefined);
+    const id = crypto.randomUUID();
+    setItems((all) => [
+      ...all,
+      { id, kind: "image", name: "Image to edit", url, preview: url },
+    ]);
+  }
+
   function remove(id: string) {
     uploads.current.get(id)?.abort();
     uploads.current.delete(id);
@@ -121,6 +136,7 @@ export function useAttachments() {
     ready: items.every((item) => item.url),
     addFiles,
     addLink,
+    addImage,
     remove,
     retry: (item: DraftAttachment) => item.file && upload(item.id, item.file),
     take,
