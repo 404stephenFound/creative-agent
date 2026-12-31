@@ -34,7 +34,7 @@ are in the submission email.
 
 <p align="center">
   <em>One real request on the live fal service, shown at its actual speed. The image in the banner is its result.</em><br>
-  <a href="docs/demo.mp4">Watch the captioned video (32 seconds, no sound)</a>
+  <a href="https://github.com/404stephenFound/creative-agent/raw/main/docs/demo.mp4">Download the captioned video (MP4, 32 seconds, no sound)</a>
 </p>
 
 ## Scope
