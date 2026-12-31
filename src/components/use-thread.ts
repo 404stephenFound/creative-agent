@@ -111,19 +111,20 @@ export function useThread() {
   // Leaving before then would lose track of a request that may cost money.
   const canLeave = !busy || current?.view !== undefined;
 
-  function send(prompt: string, attachments: Attachment[]) {
+  function send(prompt: string, attachments: Attachment[], model: string) {
     const id = crypto.randomUUID();
     const title = turns[0]?.prompt ?? prompt;
     let remembered = false;
 
     setTurns((all) => [
       ...all,
-      { id, prompt, attachments, startedAt: Date.now() },
+      { id, prompt, attachments, model, startedAt: Date.now() },
     ]);
     run(id, (onUpdate, signal) =>
       sendRequest(
         prompt,
         attachments,
+        model,
         turns.findLast((turn) => turn.view)?.view?.conversationId,
         (view) => {
           if (!remembered) rememberConversation(view.conversationId, title);
@@ -141,7 +142,7 @@ export function useThread() {
     if (!turn.view) {
       setTurns((all) => all.filter((other) => other.id !== turn.id));
     }
-    send(turn.prompt, turn.attachments ?? []);
+    send(turn.prompt, turn.attachments ?? [], turn.model ?? "");
   }
 
   function answer(turn: Turn, requestId: string, saved: SavedAnswer) {

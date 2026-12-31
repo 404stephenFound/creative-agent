@@ -17,16 +17,17 @@ for the GoStudio Product Engineering assignment.
 3. **Questions and approvals.** Answer the agent with options, text, or Approve and
    Decline buttons.
 4. **Attachments.** Choose, drop or paste images and videos, or add a link.
-5. **Conversation history.** Reopen and continue past conversations.
-6. **Clear errors.** Every failure says what happened and what to do next.
+5. **Image model menu.** Let the agent choose, or pick FLUX schnell, FLUX dev,
+   Nano Banana 2.1 or GPT Image 2.
+6. **Conversation history.** Reopen and continue past conversations.
+7. **Clear errors.** Every failure says what happened and what to do next.
 
 ## Version 2: what comes next, in priority order
 
 1. **Login with a spending limit.** History follows you to any device, and the app can
    be shared without one person using up the credit.
 2. **Saved skills.** Repeat a result you liked in one click.
-3. **Model selection.** Trade cost against quality when you know what you want.
-4. **Audio and 3D.** Useful, but not what most people come for first.
+3. **Audio and 3D.** Useful, but not what most people come for first.
 
 ## Run it
 
@@ -68,9 +69,13 @@ For a production build, run `npm run build` and then `npm start`.
 
 ### What it costs
 
-fal charges for each image or video at that model's price, and the agent chooses the
-model unless you name one. To test cheaply, ask for one image and name a low-cost model
-from [fal's price list](https://fal.ai/pricing).
+fal charges for each image or video at that model's price (see
+[the price list](https://fal.ai/pricing)). To test cheaply, choose **FLUX schnell** in the
+menu and ask for one image.
+
+Every request tells the agent to use only the image models listed in
+`src/lib/models.ts`. This guides the agent but can't force it, so the key's own limits are
+the real safeguard.
 
 ## How it works
 
@@ -94,6 +99,7 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
 | --- | --- |
 | `src/app/api/chat/` | Sends requests and answers, reconnects to replies and stops them |
 | `src/app/api/upload/`, `src/app/api/conversations/` | Uploads files and loads past conversations |
+| `src/lib/models.ts` | Lists the image models and tells the agent which to use |
 | `src/lib/turn-view.ts` | Turns fal's response into what the page draws |
 | `src/lib/chat-client.ts` | Reads the stream in the browser and reconnects |
 | `src/lib/signed-id.ts` | Signs and checks IDs |
@@ -108,5 +114,7 @@ Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
   stopped.
 - Files can be up to 25 MB, and some hosts allow less. Uploads go to fal, where anyone
   with the link may be able to open them.
+- **Video needs a key that includes video models.** The key used for development only
+  includes images, so making a video hasn't been tested on the real service.
 - fal's docs don't say whether the agent accepts uploaded videos, so that still needs a
   live test.

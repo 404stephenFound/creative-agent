@@ -7,6 +7,7 @@ import {
   parseLink,
   type Attachment,
 } from "./attachment";
+import { addRules, removeRules } from "./models";
 
 /** Marks a page link in the text, so that readInput can find it again. */
 const LINK_PREFIX = "Link: ";
@@ -15,6 +16,7 @@ const LINK_PREFIX = "Link: ";
 export function buildInput(
   prompt: string,
   attachments: unknown,
+  model: unknown,
 ): AgentRequest["input"] | null {
   if (!Array.isArray(attachments) || attachments.length > MAX_ATTACHMENTS) {
     return null;
@@ -37,7 +39,10 @@ export function buildInput(
   }
 
   // fal has no part for a web page, so the agent reads those from the text.
-  const text = [prompt, ...links.map((url) => LINK_PREFIX + url)].join("\n");
+  const text = addRules(
+    [prompt, ...links.map((url) => LINK_PREFIX + url)].join("\n"),
+    model,
+  );
   return [{ role: "user", content: [{ type: "input_text", text }, ...media] }];
 }
 
@@ -51,10 +56,10 @@ export function readInput(input: AgentRequest["input"]): {
       ? [{ type: "input_text", text: input }]
       : input.flatMap((message) => message.content);
 
-  const lines = content
+  const text = content
     .flatMap((part) => (part.type === "input_text" ? [part.text] : []))
-    .join("\n")
-    .split("\n");
+    .join("\n");
+  const lines = removeRules(text).split("\n");
   const links: Attachment[] = [];
   while (lines.at(-1)?.startsWith(LINK_PREFIX)) {
     const url = lines.pop()!.slice(LINK_PREFIX.length);

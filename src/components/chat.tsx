@@ -163,9 +163,9 @@ export function Chat() {
               : undefined
           }
           showExamples={empty}
-          onSend={(prompt, attachments) => {
+          onSend={(prompt, attachments, model) => {
             keepAtEnd();
-            thread.send(prompt, attachments);
+            thread.send(prompt, attachments, model);
           }}
           onStop={thread.stop}
         />

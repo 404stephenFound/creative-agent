@@ -6,6 +6,8 @@ export type Turn = {
   id: string;
   prompt: string;
   attachments?: Attachment[];
+  /** The image model the user chose. Empty means the agent chooses. */
+  model?: string;
   /** Missing when the turn was loaded from history. */
   startedAt?: number;
   view?: TurnView;

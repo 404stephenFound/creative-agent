@@ -16,6 +16,7 @@ const CONNECTION_LOST =
 export async function sendRequest(
   prompt: string,
   attachments: Attachment[],
+  model: string,
   conversationId: string | undefined,
   onUpdate: OnUpdate,
   signal: AbortSignal,
@@ -28,7 +29,7 @@ export async function sendRequest(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, attachments, conversationId }),
+        body: JSON.stringify({ prompt, attachments, model, conversationId }),
         signal,
       },
       (view) => {

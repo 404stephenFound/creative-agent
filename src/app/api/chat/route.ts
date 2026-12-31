@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const input = buildInput(prompt, body?.attachments ?? []);
+  const input = buildInput(prompt, body?.attachments ?? [], body?.model);
   if (!input) {
     return errorResponse("One of the attachments can't be used.", 400);
   }

@@ -18,6 +18,7 @@ Someone who opens an AI creative tool for the first time has three worries:
 | Recovery after a refresh or lost connection | You never lose or pay twice for work already running |
 | Questions and approvals as forms and buttons | The agent can check before it guesses or spends |
 | Attachments by choosing, dropping, pasting or linking | Many people want to change a photo they already have |
+| A menu of image models | You can choose between cost and quality, or leave it to the agent |
 | Conversation history | You can return to earlier work and continue it |
 
 I spent the most effort on recovery. A demo works without it, but a paid product that
@@ -27,8 +28,7 @@ charges twice after a dropped connection loses people's trust.
 
 1. **Login with a spending limit:** history on any device, and safe to share publicly.
 2. **Saved skills:** repeat a good result in one click.
-3. **Model selection:** control over cost and quality for people who know the models.
-4. **Audio and 3D:** more formats, once images and video work well.
+3. **Audio and 3D:** more formats, once images and video work well.
 
 Leaving out login was the biggest trade-off. History only lives in one browser, and the
 app shouldn't be public yet. In return there is no database to run, and a reviewer can
@@ -49,6 +49,7 @@ conversation ID so that nobody can open someone else's work by guessing it.
 
 The core flow works on the real fal service: I asked for one image and it came back in the
 chat. My credit is limited, so I have only tested the rest of Version 1 against the
-simulated service. The next real tests are one photo edit and one short video.
+simulated service. The next real test is one photo edit. The app can also ask for video,
+but my key only includes image models, so that needs a different key to test.
 
 I used an AI coding tool throughout, as the brief allows.

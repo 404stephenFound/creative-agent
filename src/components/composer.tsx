@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { ACCEPTED_TYPES, type Attachment } from "@/lib/attachment";
+import { MODEL_OPTIONS } from "@/lib/models";
 import { Examples, type Example } from "./examples";
 import {
   useAttachments,
@@ -30,11 +31,12 @@ export function Composer({
   placeholder: string;
   notice?: string;
   showExamples: boolean;
-  onSend: (prompt: string, attachments: Attachment[]) => void;
+  onSend: (prompt: string, attachments: Attachment[], model: string) => void;
   /** Missing while there is nothing that can be stopped. */
   onStop?: () => void;
 }) {
   const [text, setText] = useState("");
+  const [model, setModel] = useState("");
   const [addingLink, setAddingLink] = useState(false);
   const attachments = useAttachments();
   const dragging = useFileDrop(attachments.addFiles);
@@ -47,7 +49,7 @@ export function Composer({
 
   function submit() {
     if (!canSend) return;
-    onSend(text.trim(), attachments.take());
+    onSend(text.trim(), attachments.take(), model);
     setText("");
     setAddingLink(false);
   }
@@ -129,34 +131,48 @@ export function Composer({
             onClose={() => setAddingLink(false)}
           />
         )}
-        <div className="flex items-center gap-1">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            hidden
-            accept={ACCEPTED_TYPES.join(",")}
-            onChange={(event) => {
-              attachments.addFiles([...(event.target.files ?? [])]);
-              // Lets the same file be chosen again after it is removed.
-              event.target.value = "";
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={TOOL_BUTTON}
-          >
-            Add file
-          </button>
-          <button
-            type="button"
-            aria-expanded={addingLink}
-            onClick={() => setAddingLink((open) => !open)}
-            className={TOOL_BUTTON}
-          >
-            Add link
-          </button>
+        <div className="flex items-end gap-1">
+          <div className="flex min-w-0 flex-wrap gap-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              hidden
+              accept={ACCEPTED_TYPES.join(",")}
+              onChange={(event) => {
+                attachments.addFiles([...(event.target.files ?? [])]);
+                // Lets the same file be chosen again after it is removed.
+                event.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={TOOL_BUTTON}
+            >
+              Add file
+            </button>
+            <button
+              type="button"
+              aria-expanded={addingLink}
+              onClick={() => setAddingLink((open) => !open)}
+              className={TOOL_BUTTON}
+            >
+              Add link
+            </button>
+            <select
+              aria-label="Image model"
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              className={`${TOOL_BUTTON} max-w-full bg-transparent`}
+            >
+              {MODEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
           {busy || waiting ? (
             <button
               type="button"
