@@ -10,12 +10,14 @@ export function Reply({
   busy,
   stopping,
   onAnswer,
+  onResend,
   onReconnect,
 }: {
   turn: Turn;
   busy: boolean;
   stopping: boolean;
   onAnswer: (requestId: string, answer: SavedAnswer) => void;
+  onResend?: () => void;
   onReconnect?: () => void;
 }) {
   const { view, error } = turn;
@@ -75,23 +77,27 @@ export function Reply({
           type="button"
           disabled={busy}
           onClick={() => onAnswer(resend.requestId, unsent)}
-          className="h-11 self-start rounded-lg border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-white"
+          className={RECOVERY_BUTTON}
         >
           Send answer again
         </button>
       )}
+      {onResend && (
+        <button type="button" onClick={onResend} className={RECOVERY_BUTTON}>
+          Send again
+        </button>
+      )}
       {error && onReconnect && (
-        <button
-          type="button"
-          onClick={onReconnect}
-          className="h-11 self-start rounded-lg border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-white"
-        >
+        <button type="button" onClick={onReconnect} className={RECOVERY_BUTTON}>
           Check again
         </button>
       )}
     </div>
   );
 }
+
+const RECOVERY_BUTTON =
+  "h-11 self-start rounded-lg border-2 border-ink px-4 font-semibold hover:bg-ink hover:text-white";
 
 /** Counts up while a reply is running, so a slow video doesn't look stuck. */
 function Elapsed({ since }: { since: number }) {

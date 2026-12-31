@@ -1,36 +1,112 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Creative Agent
 
-## Getting Started
+A chat app where you describe an image or video and an agent makes it. Built with
+Next.js and the [fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) (alpha)
+for the GoStudio Product Engineering assignment.
 
-First, run the development server:
+> **Status:** the core flow works on the real fal service: one request in, one image
+> back. To save credit, everything else below has only been tested against a simulated
+> fal service, including video, photo edits, and questions and approvals.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Version 1: what is built
+
+1. **Prompt to image or video.** Type a request, watch the reply arrive, and get the
+   result in the thread. Follow-ups continue the same conversation.
+2. **Live progress.** See each running task, stop it, and refresh or lose the
+   connection without losing the work or paying for it twice.
+3. **Questions and approvals.** Answer the agent with options, text, or Approve and
+   Decline buttons.
+4. **Attachments.** Choose, drop or paste images and videos, or add a link.
+5. **Conversation history.** Reopen and continue past conversations.
+6. **Clear errors.** Every failure says what happened and what to do next.
+
+## Version 2: what comes next, in priority order
+
+1. **Login with a spending limit.** History follows you to any device, and the app can
+   be shared without one person using up the credit.
+2. **Saved skills.** Repeat a result you liked in one click.
+3. **Model selection.** Trade cost against quality when you know what you want.
+4. **Audio and 3D.** Useful, but not what most people come for first.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 24 (the version this was built with) and a fal
+account with credit.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+   You may see `ERESOLVE` warnings about ESLint plugins. They don't stop the install.
+
+2. Create a key at [fal.ai/dashboard/keys](https://fal.ai/dashboard/keys) with the
+   **AGENT** permission preset. Other presets are refused. If your dashboard doesn't
+   show it, ask fal support.
+
+3. Copy the example settings, then paste your key into `.env.local`:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+4. Start the app and open [localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+For a production build, run `npm run build` and then `npm start`.
+
+### Environment variables
+
+| Name | Required | What it does |
+| --- | --- | --- |
+| `FAL_KEY` | Yes | Your fal key. Only the server reads it. |
+| `APP_SECRET` | No | Any long random text, used to sign saved conversation IDs. Without it, changing `FAL_KEY` means past conversations can't be reopened. |
+
+### What it costs
+
+fal charges for each image or video at that model's price, and the agent chooses the
+model unless you name one. To test cheaply, ask for one image and name a low-cost model
+from [fal's price list](https://fal.ai/pricing).
+
+## How it works
+
+```
+Browser  ──►  Next.js server (holds the key)  ──►  fal Agent
+         ◄──  one line of JSON per update     ◄──
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Each update is the whole reply so far.** The page replaces what it shows instead of
+  adding to it, so reconnecting can't duplicate or lose text.
+- **A request is sent once.** If the connection drops, the app reconnects to the same
+  reply by its ID. It never sends the request again without being asked.
+- **There is no database.** fal stores the conversations, and the browser keeps a list of
+  the ones it started.
+- **IDs are signed.** All visitors share one fal account, so the server signs every ID it
+  sends to the browser and refuses any it didn't sign.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Where to look
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| File | What it does |
+| --- | --- |
+| `src/app/api/chat/` | Sends requests and answers, reconnects to replies and stops them |
+| `src/app/api/upload/`, `src/app/api/conversations/` | Uploads files and loads past conversations |
+| `src/lib/turn-view.ts` | Turns fal's response into what the page draws |
+| `src/lib/chat-client.ts` | Reads the stream in the browser and reconnects |
+| `src/lib/signed-id.ts` | Signs and checks IDs |
+| `src/components/use-thread.ts` | Holds the open conversation and its actions |
 
-## Learn More
+## Known limits
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Don't publish it as it is.** There is no login or spending limit, so anyone with the
+  link could use your fal credit.
+- History stays in one browser, and clearing browser data removes it.
+- When you reopen a conversation, only its latest reply shows whether it failed or was
+  stopped.
+- Files can be up to 25 MB, and some hosts allow less. Uploads go to fal, where anyone
+  with the link may be able to open them.
+- fal's docs don't say whether the agent accepts uploaded videos, so that still needs a
+  live test.

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { forgetConversation, useHistory } from "@/lib/history";
+import type { Turn } from "@/lib/turn";
 import { Composer } from "./composer";
 import { HistoryList } from "./history-list";
 import { Reply } from "./reply";
@@ -126,6 +127,14 @@ export function Chat() {
                   keepAtEnd();
                   thread.answer(turn, requestId, saved);
                 }}
+                onResend={
+                  turn === current && !busy && canResend(turn)
+                    ? () => {
+                        keepAtEnd();
+                        thread.resend(turn);
+                      }
+                    : undefined
+                }
                 onReconnect={
                   turn === current && isOpen(turn)
                     ? () => thread.reconnect(turn)
@@ -153,6 +162,7 @@ export function Chat() {
               ? "This couldn't be stopped. Try again."
               : undefined
           }
+          showExamples={empty}
           onSend={(prompt, attachments) => {
             keepAtEnd();
             thread.send(prompt, attachments);
@@ -162,6 +172,12 @@ export function Chat() {
       </div>
     </div>
   );
+}
+
+/** True when a request ended without a result and can't carry on by itself. */
+function canResend({ view, error }: Turn) {
+  if (!view) return error !== undefined;
+  return view.state === "failed" || view.state === "cancelled";
 }
 
 const HEADER_BUTTON =

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { ACCEPTED_TYPES, type Attachment } from "@/lib/attachment";
+import { Examples, type Example } from "./examples";
 import {
   useAttachments,
   useFileDrop,
@@ -19,6 +20,7 @@ export function Composer({
   waiting,
   placeholder,
   notice,
+  showExamples,
   onSend,
   onStop,
 }: {
@@ -27,6 +29,7 @@ export function Composer({
   waiting: boolean;
   placeholder: string;
   notice?: string;
+  showExamples: boolean;
   onSend: (prompt: string, attachments: Attachment[]) => void;
   /** Missing while there is nothing that can be stopped. */
   onStop?: () => void;
@@ -36,6 +39,7 @@ export function Composer({
   const attachments = useAttachments();
   const dragging = useFileDrop(attachments.addFiles);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
 
   const canSend =
     !busy && !waiting && text.trim() !== "" && attachments.ready;
@@ -46,6 +50,12 @@ export function Composer({
     onSend(text.trim(), attachments.take());
     setText("");
     setAddingLink(false);
+  }
+
+  function pickExample(example: Example) {
+    setText(example.prompt);
+    textRef.current?.focus();
+    if (example.needsFile) fileInputRef.current?.click();
   }
 
   function handleSubmit(event: FormEvent) {
@@ -76,6 +86,7 @@ export function Composer({
 
   return (
     <form onSubmit={handleSubmit} className="sticky bottom-0 bg-lightbox pb-5">
+      {showExamples && <Examples onPick={pickExample} />}
       {problem && (
         <p role="alert" className="pb-2 text-alarm [overflow-wrap:anywhere]">
           {problem}
@@ -100,6 +111,7 @@ export function Composer({
           </ul>
         )}
         <textarea
+          ref={textRef}
           aria-label="Describe an image or video"
           autoFocus
           rows={1}

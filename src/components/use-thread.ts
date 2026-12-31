@@ -135,6 +135,15 @@ export function useThread() {
     );
   }
 
+  /** Sends a failed or stopped request again, as a new paid request. */
+  function resend(turn: Turn) {
+    // Without a reply there is nothing to keep, so replace the old attempt.
+    if (!turn.view) {
+      setTurns((all) => all.filter((other) => other.id !== turn.id));
+    }
+    send(turn.prompt, turn.attachments ?? []);
+  }
+
   function answer(turn: Turn, requestId: string, saved: SavedAnswer) {
     const responseId = turn.view?.responseId;
     if (!responseId || busy) return;
@@ -209,6 +218,7 @@ export function useThread() {
       opening?.id ??
       turns.findLast((turn) => turn.view)?.view?.conversationId,
     send,
+    resend,
     answer,
     reconnect,
     open,
