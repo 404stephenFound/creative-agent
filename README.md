@@ -1,15 +1,40 @@
-# Creative Agent
+<p align="center">
+  <img src="docs/banner.jpg" alt="Creative Agent. Describe it. See it. Keep changing it." width="100%">
+</p>
 
-An AI creative agent that turns a conversation into images. Users describe what they want
-or attach a photo to edit. The agent asks questions when it needs to, runs the work, and
-shows every result beside the chat.
+<h1 align="center">Creative Agent</h1>
 
-Built with Next.js, React, TypeScript, Tailwind CSS and the
-[fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk) for the GoStudio Product
-Engineering assignment.
+<p align="center">
+  An AI creative agent that turns a conversation into images.<br>
+  Describe what you want or attach a photo, and the agent does the work beside the chat.
+</p>
 
-**[Live app](https://creative-agent-tau.vercel.app)** (login details are in the submission
-email) | **[Write-up](WRITEUP.md)**
+<p align="center">
+  <a href="https://creative-agent-tau.vercel.app"><img src="https://img.shields.io/badge/Live_app-Open-2446d8?style=for-the-badge" alt="Open the live app"></a>
+  <a href="WRITEUP.md"><img src="https://img.shields.io/badge/Write--up-Read-ffd84a?style=for-the-badge" alt="Read the write-up"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-17233c" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React-19-17233c" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-5-17233c" alt="TypeScript 5">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-17233c" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/fal_Agent_SDK-alpha-17233c" alt="fal Agent SDK, alpha">
+</p>
+
+Built for the GoStudio Product Engineering assignment with the
+[fal Agent SDK](https://fal.ai/docs/documentation/agent/sdk). Login details for the live app
+are in the submission email.
+
+## Demo
+
+<p align="center">
+  <img src="docs/demo.gif" alt="A user picks FLUX schnell and asks for a ceramic mug on wet slate. The agent shows its progress, then the finished image appears on the canvas." width="100%">
+</p>
+
+<p align="center">
+  <em>One real request on the live fal service, shown at its actual speed. The image in the banner is its result.</em>
+</p>
 
 ## Scope
 
